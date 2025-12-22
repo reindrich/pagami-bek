@@ -8,6 +8,7 @@ function TabIcon({ name, focused }: { name: string; focused: boolean }) {
     home: '🏠',
     send: '💸',
     activity: '📊',
+    contacts: '👥',
     profile: '👤',
   };
 
@@ -68,6 +69,14 @@ export default function TabsLayout() {
           title: 'Activity',
           tabBarIcon: ({ focused }) => <TabIcon name="activity" focused={focused} />,
           headerTitle: 'Activity',
+        }}
+      />
+      <Tabs.Screen
+        name="contacts"
+        options={{
+          title: 'Contacts',
+          tabBarIcon: ({ focused }) => <TabIcon name="contacts" focused={focused} />,
+          headerShown: false,
         }}
       />
       <Tabs.Screen

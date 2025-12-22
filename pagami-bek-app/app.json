@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "scheme": "pagami-bek",
+    "scheme": "pagami",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -15,7 +15,11 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.pagamibek.app"
+      "bundleIdentifier": "com.pagamibek.app",
+      "associatedDomains": [
+        "applinks:pagami.aw",
+        "applinks:www.pagami.aw"
+      ]
     },
     "android": {
       "package": "com.pagamibek.app",
@@ -24,7 +28,25 @@
         "backgroundColor": "#007AFF"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "pagami.aw",
+              "pathPrefix": "/p/"
+            },
+            {
+              "scheme": "https", 
+              "host": "www.pagami.aw",
+              "pathPrefix": "/p/"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",

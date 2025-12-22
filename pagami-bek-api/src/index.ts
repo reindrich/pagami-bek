@@ -9,6 +9,9 @@ import swaggerUi from '@fastify/swagger-ui';
 import { healthRoutes } from './routes/health';
 import { authRoutes } from './routes/auth';
 import { requestRoutes } from './routes/requests';
+import { contactRoutes } from './routes/contacts';
+import { landingRoutes } from './routes/landing';
+import { notificationRoutes } from './routes/notifications';
 import { errorHandler } from './middlewares/error-handler';
 import db from './services/database';
 import redis from './services/redisService';
@@ -51,6 +54,7 @@ async function registerPlugins() {
         { name: 'Health', description: 'Health check endpoints' },
         { name: 'Auth', description: 'Authentication endpoints' },
         { name: 'Requests', description: 'Payment request endpoints' },
+        { name: 'Contacts', description: 'Contact management endpoints' },
       ],
     },
   });
@@ -69,6 +73,9 @@ async function registerRoutes() {
   await app.register(healthRoutes, { prefix: '/health' });
   await app.register(authRoutes, { prefix: '/auth' });
   await app.register(requestRoutes);  // Payment requests (includes /p/:shareCode public route)
+  await app.register(contactRoutes);  // Contact management
+  await app.register(landingRoutes);  // HTML landing pages for payment links
+  await app.register(notificationRoutes);  // Push notifications
 }
 
 // Error handler
