@@ -30,6 +30,8 @@ const RATE_LIMITS: Record<string, RateLimitConfig> = {
   otp_verify: { maxAttempts: 5, windowSeconds: 60 * 5 },    // 5 verify attempts per 5 minutes
   pin_verify: { maxAttempts: 5, windowSeconds: 60 * 15 },   // 5 PIN attempts per 15 minutes
   ip_requests: { maxAttempts: 100, windowSeconds: 60 },     // 100 requests per minute per IP
+  request_create: { maxAttempts: 10, windowSeconds: 60 * 60 }, // 10 payment requests per hour
+  reminder_send: { maxAttempts: 5, windowSeconds: 60 * 60 * 24 }, // 5 reminders per day
 };
 
 // Check rate limit

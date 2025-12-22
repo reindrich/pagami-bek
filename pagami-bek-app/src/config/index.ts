@@ -39,6 +39,7 @@ export const COLORS = {
   error: '#FF3B30',
   background: '#F2F2F7',
   surface: '#FFFFFF',
+  card: '#FFFFFF',
   text: '#000000',
   textSecondary: '#3C3C43',
   textTertiary: '#8E8E93',

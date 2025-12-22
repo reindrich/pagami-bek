@@ -1,22 +1,79 @@
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { COLORS } from '../../src/config';
+import { useRequestsStore } from '../../src/stores/requestsStore';
+import { useState, useCallback } from 'react';
 
 export default function HomeScreen() {
+  const { 
+    sentRequests, 
+    stats, 
+    fetchSentRequests, 
+    fetchStats,
+    sentStatus 
+  } = useRequestsStore();
+  
+  const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    fetchSentRequests({ refresh: true });
+    fetchStats();
+  }, []);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await Promise.all([
+      fetchSentRequests({ refresh: true }),
+      fetchStats()
+    ]);
+    setRefreshing(false);
+  }, []);
+
+  const pendingRequests = sentRequests.filter(r => r.status === 'pending');
+  const pendingAmount = stats?.pendingAmount || 0;
+  const paidAmount = stats?.paidAmount || 0;
+
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right']}>
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
+      <ScrollView 
+        style={styles.scrollView} 
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl 
+            refreshing={refreshing} 
+            onRefresh={onRefresh}
+            tintColor={COLORS.primary}
+          />
+        }
+      >
         {/* Balance Card */}
         <View style={styles.balanceCard}>
-          <Text style={styles.balanceLabel}>Total Balance</Text>
-          <Text style={styles.balanceAmount}>AWG 0.00</Text>
-          <Text style={styles.balanceSecondary}>≈ USD 0.00</Text>
+          <Text style={styles.balanceLabel}>Outstanding Requests</Text>
+          <Text style={styles.balanceAmount}>AWG {pendingAmount.toFixed(2)}</Text>
+          <View style={styles.balanceStats}>
+            <View style={styles.balanceStat}>
+              <Text style={styles.balanceStatLabel}>Pending</Text>
+              <Text style={styles.balanceStatValue}>{stats?.pendingCount || 0}</Text>
+            </View>
+            <View style={styles.balanceStat}>
+              <Text style={styles.balanceStatLabel}>Paid</Text>
+              <Text style={styles.balanceStatValue}>{stats?.paidCount || 0}</Text>
+            </View>
+            <View style={styles.balanceStat}>
+              <Text style={styles.balanceStatLabel}>Collected</Text>
+              <Text style={styles.balanceStatValue}>AWG {paidAmount.toFixed(0)}</Text>
+            </View>
+          </View>
         </View>
 
         {/* Quick Actions */}
         <View style={styles.quickActions}>
-          <TouchableOpacity style={styles.actionButton}>
+          <TouchableOpacity 
+            style={styles.actionButton}
+            onPress={() => router.push('/(tabs)/send')}
+          >
             <Text style={styles.actionIcon}>📤</Text>
             <Text style={styles.actionText}>Request</Text>
           </TouchableOpacity>
@@ -24,38 +81,74 @@ export default function HomeScreen() {
             <Text style={styles.actionIcon}>📥</Text>
             <Text style={styles.actionText}>Pay</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionButton}>
+          <TouchableOpacity 
+            style={styles.actionButton}
+            onPress={() => router.push('/(tabs)/send')}
+          >
             <Text style={styles.actionIcon}>👥</Text>
             <Text style={styles.actionText}>Split</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionButton}>
+          <TouchableOpacity 
+            style={styles.actionButton}
+            onPress={() => router.push('/(tabs)/activity')}
+          >
             <Text style={styles.actionIcon}>📜</Text>
             <Text style={styles.actionText}>History</Text>
           </TouchableOpacity>
         </View>
 
-        {/* Recent Activity */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Recent Activity</Text>
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyIcon}>📋</Text>
-            <Text style={styles.emptyTitle}>No recent activity</Text>
-            <Text style={styles.emptyText}>
-              Your payment requests and transactions will appear here
-            </Text>
-          </View>
-        </View>
-
         {/* Pending Requests */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Pending Requests</Text>
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyIcon}>⏳</Text>
-            <Text style={styles.emptyTitle}>No pending requests</Text>
-            <Text style={styles.emptyText}>
-              Create a payment request to get started
-            </Text>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Pending Requests</Text>
+            {pendingRequests.length > 0 && (
+              <TouchableOpacity onPress={() => router.push('/(tabs)/activity')}>
+                <Text style={styles.seeAllText}>See All</Text>
+              </TouchableOpacity>
+            )}
           </View>
+          
+          {pendingRequests.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyIcon}>⏳</Text>
+              <Text style={styles.emptyTitle}>No pending requests</Text>
+              <Text style={styles.emptyText}>
+                Create a payment request to get started
+              </Text>
+              <TouchableOpacity 
+                style={styles.createButton}
+                onPress={() => router.push('/(tabs)/send')}
+              >
+                <Text style={styles.createButtonText}>+ Create Request</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View>
+              {pendingRequests.slice(0, 3).map((request) => (
+                <View key={request.id} style={styles.requestCard}>
+                  <View style={styles.requestLeft}>
+                    <Text style={styles.requestAmount}>
+                      {request.currency} {request.amount.toFixed(2)}
+                    </Text>
+                    <Text style={styles.requestDescription} numberOfLines={1}>
+                      {request.description || 'Payment request'}
+                    </Text>
+                  </View>
+                  <View style={styles.requestRight}>
+                    {request.isBillSplit && (
+                      <Text style={styles.participantCount}>
+                        👥 {request.participants.length}
+                      </Text>
+                    )}
+                    <Text style={styles.requestStatus}>
+                      {request.participants.filter(p => p.status === 'paid').length}/
+                      {request.participants.length} paid
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -88,11 +181,24 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 36,
     fontWeight: 'bold',
+    marginBottom: 16,
+  },
+  balanceStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  balanceStat: {
+    alignItems: 'center',
+  },
+  balanceStatLabel: {
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 12,
     marginBottom: 4,
   },
-  balanceSecondary: {
-    color: 'rgba(255, 255, 255, 0.7)',
+  balanceStatValue: {
+    color: '#FFFFFF',
     fontSize: 16,
+    fontWeight: '600',
   },
   quickActions: {
     flexDirection: 'row',
@@ -123,11 +229,21 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: 24,
   },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
     color: COLORS.text,
-    marginBottom: 16,
+  },
+  seeAllText: {
+    fontSize: 14,
+    color: COLORS.primary,
+    fontWeight: '500',
   },
   emptyState: {
     backgroundColor: COLORS.surface,
@@ -153,5 +269,51 @@ const styles = StyleSheet.create({
     color: COLORS.textTertiary,
     textAlign: 'center',
     lineHeight: 20,
+    marginBottom: 16,
+  },
+  createButton: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  createButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  requestCard: {
+    backgroundColor: COLORS.card,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  requestLeft: {
+    flex: 1,
+  },
+  requestAmount: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginBottom: 4,
+  },
+  requestDescription: {
+    fontSize: 14,
+    color: COLORS.textSecondary,
+  },
+  requestRight: {
+    alignItems: 'flex-end',
+  },
+  participantCount: {
+    fontSize: 14,
+    color: COLORS.primary,
+    marginBottom: 4,
+  },
+  requestStatus: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
   },
 });
