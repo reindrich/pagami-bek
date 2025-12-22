@@ -10,11 +10,18 @@ interface SendSmsResult {
 
 interface SmsService {
   sendOtp(phoneNumber: string, otp: string): Promise<SendSmsResult>;
+  getLastOtp?(phoneNumber: string): string | undefined;
 }
+
+// Store last OTPs in memory for development testing
+const devOtpStore: Map<string, string> = new Map();
 
 // Development mock service - logs OTPs to console
 class MockSmsService implements SmsService {
   async sendOtp(phoneNumber: string, otp: string): Promise<SendSmsResult> {
+    // Store for dev testing
+    devOtpStore.set(phoneNumber, otp);
+    
     console.log('═'.repeat(50));
     console.log('📱 MOCK SMS SERVICE - OTP CODE');
     console.log('═'.repeat(50));
@@ -26,6 +33,10 @@ class MockSmsService implements SmsService {
       success: true,
       messageId: `mock-${Date.now()}`,
     };
+  }
+  
+  getLastOtp(phoneNumber: string): string | undefined {
+    return devOtpStore.get(phoneNumber);
   }
 }
 
@@ -93,6 +104,15 @@ export async function sendOtp(phoneNumber: string, otp: string): Promise<SendSms
   return smsService.sendOtp(phoneNumber, otp);
 }
 
+// Dev-only: Get last OTP for testing
+export function getDevOtp(phoneNumber: string): string | undefined {
+  if (process.env.NODE_ENV === 'production') {
+    return undefined;
+  }
+  return (smsService as MockSmsService).getLastOtp?.(phoneNumber);
+}
+
 export default {
   sendOtp,
+  getDevOtp,
 };

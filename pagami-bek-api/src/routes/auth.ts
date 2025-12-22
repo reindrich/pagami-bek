@@ -53,6 +53,22 @@ export async function authRoutes(fastify: FastifyInstance) {
     });
   });
 
+  // GET /auth/dev/otp/:phoneNumber - Dev-only: Get last OTP for testing
+  if (process.env.NODE_ENV !== 'production') {
+    fastify.get('/dev/otp/:phoneNumber', async (request: FastifyRequest, reply: FastifyReply) => {
+      const { phoneNumber } = request.params as { phoneNumber: string };
+      const phoneResult = phoneValidation.validatePhoneNumber(phoneNumber);
+      if (!phoneResult.valid) {
+        return reply.status(400).send({ error: 'Invalid phone number' });
+      }
+      const otp = smsService.getDevOtp(phoneResult.formatted!);
+      if (!otp) {
+        return reply.status(404).send({ error: 'No OTP found for this number' });
+      }
+      return reply.send({ phoneNumber: phoneResult.formatted, otp });
+    });
+  }
+
   // POST /auth/otp/request - Request OTP
   fastify.post('/otp/request', async (request: FastifyRequest, reply: FastifyReply) => {
     const body = requestOtpSchema.parse(request.body);
