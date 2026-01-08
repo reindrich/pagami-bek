@@ -1,0 +1,77 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(uuid())
+  phoneNumber       String    @unique @map("phone_number")
+  phoneVerified     Boolean   @default(false) @map("phone_verified")
+  pinHash           String?   @map("pin_hash")
+  displayName       String?   @map("display_name")
+  profilePhotoUrl   String?   @map("profile_photo_url")
+  biometricsEnabled Boolean   @default(false) @map("biometrics_enabled")
+  language          String    @default("pap")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  lastLoginAt       DateTime? @map("last_login_at")
+
+  sessions      Session[]
+  loginAttempts LoginAttempt[]
+
+  @@map("users")
+}
+
+model Otp {
+  id          String   @id @default(uuid())
+  phoneNumber String   @map("phone_number")
+  codeHash    String   @map("code_hash")
+  attempts    Int      @default(0)
+  expiresAt   DateTime @map("expires_at")
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([phoneNumber, expiresAt])
+  @@map("otps")
+}
+
+model Session {
+  id               String   @id @default(uuid())
+  userId           String   @map("user_id")
+  refreshTokenHash String   @map("refresh_token_hash")
+  deviceInfo       String?  @map("device_info")
+  ipAddress        String?  @map("ip_address")
+  expiresAt        DateTime @map("expires_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([refreshTokenHash])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model LoginAttempt {
+  id            String   @id @default(uuid())
+  userId        String?  @map("user_id")
+  phoneNumber   String   @map("phone_number")
+  success       Boolean
+  failureReason String?  @map("failure_reason")
+  ipAddress     String?  @map("ip_address")
+  deviceInfo    String?  @map("device_info")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([ipAddress, createdAt(sort: Desc)])
+  @@map("login_attempts")
+}
